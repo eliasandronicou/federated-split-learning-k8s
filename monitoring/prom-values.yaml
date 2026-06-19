@@ -1,0 +1,26 @@
+alertmanager:
+  enabled: false
+pushgateway:
+  enabled: false
+server:
+  persistentVolume:
+    enabled: false
+  resources:
+    limits:
+      memory: "1Gi"
+extraScrapeConfigs: |
+  - job_name: 'kepler-endpoints'
+    scrape_interval: 15s      
+    kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names:
+            - monitoring
+    relabel_configs:
+      # Only keep endpoints belonging to the 'kepler' service
+      - source_labels: [__meta_kubernetes_service_name]
+        action: keep
+        regex: kepler
+      # Optional: explicitly map the pod name into the metrics
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: scraped_from_pod

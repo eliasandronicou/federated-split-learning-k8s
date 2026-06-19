@@ -1,0 +1,163 @@
+# =============================================================================
+# Federated Learning — Aggregation Server
+# Namespace: mlflow
+# Image: fl-server:latest  (built from server/Dockerfile)
+# =============================================================================
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fl-global-config
+  namespace: mlflow
+data:
+  # --- Shared / Infrastructure ---
+  SERVER_URL: "http://federated-server.mlflow.svc.cluster.local:8000"
+  MLFLOW_TRACKING_URI: "http://mlflow.mlflow.svc.cluster.local:5000"
+  MLFLOW_S3_ENDPOINT_URL: "http://seaweedfs.mlflow.svc.cluster.local:8333"
+  MLFLOW_S3_IGNORE_TLS: "true"
+  S3_ENDPOINT_URL: "http://seaweedfs.mlflow.svc.cluster.local:8333"
+  AWS_DEFAULT_REGION: "us-east-1"
+  DATASET: "FASHION"
+  CUT_LAYER: "1.0"
+  AGGREGATION_STRATEGY: "FedAdam"
+  
+  # --- Client Configuration ---
+  MAX_EPOCHS: "5"
+  BATCH_SIZE: "16"
+  LEARNING_RATE: "0.01"
+  ALPHA: "0.1"
+  STARTUP_DELAY: "50"
+
+  # --- Server Configuration ---
+  P_COMP_W: "10.0"
+  NUM_CLIENTS: "30"
+  AGGREGATION_TIMEOUT: "200"
+  MAX_STATUS_TIMEOUT: "20"
+  MIN_STATUS_TIMEOUT: "10"
+  STARTUP_TIMEOUT_S: "40"
+  EVAL_ROUNDS: "10"
+  TOTAL_ROUNDS: "51"
+  SERVER_LR: "0.05"
+  FEDADAM_EPS: "1e-3"
+  USE_PROX: "False"
+  MIN_ROUND_DURATION_S: "20"
+  SCORE_W_ENERGY: "0.1"
+  SCORE_W_LOSS: "0.45"
+  SCORE_W_TIME: "0.45"
+  SCORE_W_FAIR: "0.3"
+  STALENESS_EXP: "0.05"
+  SCORE_ALPHA: "0.5"
+  KALMAN_R: "0.015"
+  KALMAN_P0: "0.3"
+  UCB_BETA: "1.0"
+  CONF_W_COV: "0.3"
+  CONF_W_PRED: "0.4"
+  CONF_W_RANK: "0.3"
+  CONF_TAU_COV: "10"
+  CONF_RANK_W: "4"
+  UCB_CONF_THRESHOLD: "0.3"
+  SELECTION_M_FIXED: "0.79"
+  SELECTION_K: "0.79"
+  SELECTION_K_MIN: "0.50"
+  SCORE_W_AE: "0.20"
+  MODEL_NAME: "federated_onnx_model"
+  EXPERIMENT_NAME: "Federated_Learning_Benchmarks"
+  
+  # --------------- selection ----------------
+  TRAINING_SELECTION_STRATEGY : "select_fastest"
+  EVAL_SELECTION_STRATEGY: "select_fastest"
+
+  # --- HARD VETO Thresholds ---
+  BAT_MIN: "0.15"
+  BW_MIN_MBPS: "1.0"
+  P_TX_MIN_W: "0.01"
+  P_TX_MAX_W: "1.0"
+
+  # ---------------------------------------------------------------------------
+  # Statistical Utility Weights  (U_stat = w_dl·ΔL + w_gn·‖g‖ + w_res·e)
+  # ---------------------------------------------------------------------------
+  SCORE_W_LOSS_DELTA: "0.40"
+  SCORE_W_GRAD_NORM:  "0.40"
+  SCORE_W_RESOURCE:   "0.20"
+
+  # Warm-start prior for cold-start clients (no history yet)
+  WARM_START_PRIOR:   "0.5"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: federated-server
+  namespace: mlflow
+  labels:
+    app: federated-server
+    component: server
+spec:
+  selector:
+    app: federated-server
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: federated-server
+  namespace: mlflow
+  labels:
+    app: federated-server
+    component: server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: federated-server
+  template:
+    metadata:
+      labels:
+        app: federated-server
+        component: server
+    spec:
+      containers:
+        - name: server
+          image: fl-server:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: fl-global-config
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-secrets
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-secrets
+                  key: AWS_SECRET_ACCESS_KEY
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "768Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10

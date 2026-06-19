@@ -1,0 +1,136 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb_checkpoints/
+
+# MLflow
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Model files and checkpoints
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.pt
+*.pth
+*.ckpt
+*.pb
+saved_models/
+checkpoints/
+models/
+
+# TensorFlow
+*.tfrecord
+*.tfevents.*
+.tensorboard/
+
+# PyTorch
+*.pth.tar
+
+# Data files
+*.csv
+*.tsv
+*.dat
+*.data
+*.npy
+*.npz
+data/
+datasets/
+*.parquet
+
+# Kubernetes secrets and configs
+*secret*.yaml
+*secret*.yml
+kubeconfig
+.kube/
+
+# Kubeflow pipeline compilation artifacts
+src/*_federated.yaml
+src/federated_split_learning_*.yaml
+src/server_federated_*.yaml
+
+# Docker
+.dockerignore.bak
+docker-compose.override.yml
+
+# Logs
+*.log
+logs/
+*.out
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# Coverage reports
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/

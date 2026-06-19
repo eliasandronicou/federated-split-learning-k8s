@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FL Experiment Dashboard</title>
+  <meta name="description" content="Federated & Split Learning experiment configuration dashboard for Kubernetes deployments" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <h1>FL Experiment Dashboard</h1>
+      <p class="subtitle">Federated &amp; Split Learning · Kubernetes Deployment</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-ghost" id="btn-refresh-status" title="Refresh pod status">
+      <span class="icon">↻</span> Pods
+    </button>
+    <button class="btn btn-ghost" id="btn-reload-config" title="Reload config from YAML">
+      <span class="icon">⟳</span> Reload
+    </button>
+  </div>
+</header>
+
+<!-- Pod status bar -->
+<div class="status-bar" id="status-bar">
+  <div class="status-label">Cluster Pods</div>
+  <div class="pod-list" id="pod-list">
+    <span class="status-hint">Click "Pods" to fetch status</span>
+  </div>
+</div>
+
+<!-- Main config grid -->
+<main class="config-grid">
+
+  <!-- ==================== Experiment Setup ==================== -->
+  <section class="card card-accent-blue" id="section-experiment">
+    <div class="card-header">
+      <span class="card-icon">🧪</span>
+      <h2>Experiment Setup</h2>
+    </div>
+    <div class="card-body">
+      <div class="field">
+        <label for="DATASET">Dataset</label>
+        <select id="DATASET" data-key="DATASET">
+          <option value="MNIST">MNIST</option>
+          <option value="FASHION">Fashion-MNIST</option>
+          <option value="CIFAR-10">CIFAR-10</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ALPHA">Alpha (Dirichlet non-IID)</label>
+        <input type="number" id="ALPHA" data-key="ALPHA" step="0.1" min="0.01" max="100" />
+        <span class="hint">Lower = more non-IID (e.g. 0.1 highly skewed, 1.0 near IID)</span>
+      </div>
+      <div class="field">
+        <label for="CUT_LAYER">CUT_LAYER (Learning Mode)</label>
+        <select id="CUT_LAYER" data-key="CUT_LAYER">
+          <option value="1.0">1.0 — Full Federated Learning</option>
+          <option value="0.5">0.5 — SplitFed Learning</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="EXPERIMENT_NAME">Experiment Name</label>
+        <input type="text" id="EXPERIMENT_NAME" data-key="EXPERIMENT_NAME" />
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Client Selection ==================== -->
+  <section class="card card-accent-purple" id="section-selection">
+    <div class="card-header">
+      <span class="card-icon">🎯</span>
+      <h2>Client Selection</h2>
+    </div>
+    <div class="card-body">
+      <div class="field">
+        <label for="TRAINING_SELECTION_STRATEGY">Training Strategy</label>
+        <select id="TRAINING_SELECTION_STRATEGY" data-key="TRAINING_SELECTION_STRATEGY">
+          <option value="select_all">select_all — All clients</option>
+          <option value="select_odd_even">select_odd_even — Alternating</option>
+          <option value="select_fastest">select_fastest — Fastest 50%</option>
+          <option value="select_highest_loss">select_highest_loss — Highest loss 50%</option>
+          <option value="select_lowest_energy">select_lowest_energy — Lowest energy 50%</option>
+          <option value="select_oracle">select_oracle — Oracle (Variant A)</option>
+          <option value="select_adaptive_m">select_adaptive_m — Adaptive-M (Variant B)</option>
+          <option value="select_random_m">select_random_m — Random-M (Variant C)</option>
+          <option value="select_random_adaptive_m">select_random_adaptive_m — Random-Adaptive (Variant D)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="EVAL_SELECTION_STRATEGY">Evaluation Strategy</label>
+        <select id="EVAL_SELECTION_STRATEGY" data-key="EVAL_SELECTION_STRATEGY">
+          <option value="select_all">select_all</option>
+          <option value="select_odd_even">select_odd_even</option>
+          <option value="select_fastest">select_fastest</option>
+          <option value="select_highest_loss">select_highest_loss</option>
+          <option value="select_lowest_energy">select_lowest_energy</option>
+          <option value="select_oracle">select_oracle</option>
+          <option value="select_adaptive_m">select_adaptive_m</option>
+          <option value="select_random_m">select_random_m</option>
+          <option value="select_random_adaptive_m">select_random_adaptive_m</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="SELECTION_K">Selection K</label>
+          <input type="number" id="SELECTION_K" data-key="SELECTION_K" step="0.01" min="0" max="1" />
+        </div>
+        <div class="field">
+          <label for="SELECTION_K_MIN">K Min</label>
+          <input type="number" id="SELECTION_K_MIN" data-key="SELECTION_K_MIN" step="0.01" min="0" max="1" />
+        </div>
+        <div class="field">
+          <label for="SELECTION_M_FIXED">M Fixed</label>
+          <input type="number" id="SELECTION_M_FIXED" data-key="SELECTION_M_FIXED" step="0.01" min="0" max="1" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Aggregation ==================== -->
+  <section class="card card-accent-teal" id="section-aggregation">
+    <div class="card-header">
+      <span class="card-icon">🧮</span>
+      <h2>Aggregation &amp; Optimization</h2>
+    </div>
+    <div class="card-body">
+      <div class="field-row">
+        <div class="field">
+          <label for="AGGREGATION_STRATEGY">Strategy</label>
+          <select id="AGGREGATION_STRATEGY" data-key="AGGREGATION_STRATEGY">
+            <option value="FedAvg">FedAvg</option>
+            <option value="FedAdam">FedAdam</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="USE_PROX">FedProx</label>
+          <select id="USE_PROX" data-key="USE_PROX">
+            <option value="False">Disabled</option>
+            <option value="True">Enabled</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="SERVER_LR">Server LR</label>
+          <input type="number" id="SERVER_LR" data-key="SERVER_LR" step="0.001" min="0" />
+        </div>
+        <div class="field">
+          <label for="FEDADAM_EPS">FedAdam ε</label>
+          <input type="text" id="FEDADAM_EPS" data-key="FEDADAM_EPS" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Training Hyperparameters ==================== -->
+  <section class="card card-accent-orange" id="section-training">
+    <div class="card-header">
+      <span class="card-icon">🏋️</span>
+      <h2>Training Hyperparameters</h2>
+    </div>
+    <div class="card-body">
+      <div class="field-row">
+        <div class="field">
+          <label for="MAX_EPOCHS">Local Epochs</label>
+          <input type="number" id="MAX_EPOCHS" data-key="MAX_EPOCHS" min="1" max="100" />
+        </div>
+        <div class="field">
+          <label for="BATCH_SIZE">Batch Size</label>
+          <input type="number" id="BATCH_SIZE" data-key="BATCH_SIZE" min="1" max="512" />
+        </div>
+        <div class="field">
+          <label for="LEARNING_RATE">Learning Rate</label>
+          <input type="number" id="LEARNING_RATE" data-key="LEARNING_RATE" step="0.001" min="0" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Round Control ==================== -->
+  <section class="card card-accent-green" id="section-rounds">
+    <div class="card-header">
+      <span class="card-icon">🔄</span>
+      <h2>Round Control</h2>
+    </div>
+    <div class="card-body">
+      <div class="field-row">
+        <div class="field">
+          <label for="NUM_CLIENTS">Num Clients</label>
+          <input type="number" id="NUM_CLIENTS" data-key="NUM_CLIENTS" min="1" max="100" />
+        </div>
+        <div class="field">
+          <label for="TOTAL_ROUNDS">Total Rounds</label>
+          <input type="number" id="TOTAL_ROUNDS" data-key="TOTAL_ROUNDS" min="1" max="1000" />
+        </div>
+        <div class="field">
+          <label for="EVAL_ROUNDS">Eval Every N</label>
+          <input type="number" id="EVAL_ROUNDS" data-key="EVAL_ROUNDS" min="1" max="100" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="AGGREGATION_TIMEOUT">Agg Timeout (s)</label>
+          <input type="number" id="AGGREGATION_TIMEOUT" data-key="AGGREGATION_TIMEOUT" min="10" />
+        </div>
+        <div class="field">
+          <label for="STARTUP_TIMEOUT_S">Startup Timeout</label>
+          <input type="number" id="STARTUP_TIMEOUT_S" data-key="STARTUP_TIMEOUT_S" min="5" />
+        </div>
+        <div class="field">
+          <label for="MIN_ROUND_DURATION_S">Min Round (s)</label>
+          <input type="number" id="MIN_ROUND_DURATION_S" data-key="MIN_ROUND_DURATION_S" min="0" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Client Tiers ==================== -->
+  <section class="card card-accent-pink" id="section-tiers">
+    <div class="card-header">
+      <span class="card-icon">🖥️</span>
+      <h2>Client Tiers</h2>
+    </div>
+    <div class="card-body">
+      <div class="tier-grid">
+        <div class="tier-card tier-low">
+          <h3>Low Tier</h3>
+          <p class="tier-desc">1000 samples · 2.0W</p>
+          <div class="field">
+            <label for="REPLICAS_LOW">Replicas</label>
+            <input type="number" id="REPLICAS_LOW" data-key="REPLICAS_LOW" min="0" max="50" />
+          </div>
+        </div>
+        <div class="tier-card tier-mid">
+          <h3>Mid Tier</h3>
+          <p class="tier-desc">2000 samples · 5.0W</p>
+          <div class="field">
+            <label for="REPLICAS_MID">Replicas</label>
+            <input type="number" id="REPLICAS_MID" data-key="REPLICAS_MID" min="0" max="50" />
+          </div>
+        </div>
+        <div class="tier-card tier-high">
+          <h3>High Tier</h3>
+          <p class="tier-desc">4000 samples · 10.0W</p>
+          <div class="field">
+            <label for="REPLICAS_HIGH">Replicas</label>
+            <input type="number" id="REPLICAS_HIGH" data-key="REPLICAS_HIGH" min="0" max="50" />
+          </div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:1rem">
+        <label for="CLIENT_CUT_LAYER">Client CUT_LAYER Override</label>
+        <select id="CLIENT_CUT_LAYER" data-key="CLIENT_CUT_LAYER">
+          <option value="1.0">1.0 — Full FL</option>
+          <option value="0.5">0.5 — SplitFed</option>
+        </select>
+        <span class="hint">Overrides the ConfigMap value in client pods</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Dataset Prep ==================== -->
+  <section class="card card-accent-yellow" id="section-dataprep">
+    <div class="card-header">
+      <span class="card-icon">📦</span>
+      <h2>Dataset Preparation Job</h2>
+    </div>
+    <div class="card-body">
+      <div class="field-row">
+        <div class="field">
+          <label for="PREP_ALPHA">Alpha (must match above)</label>
+          <input type="number" id="PREP_ALPHA" data-key="PREP_ALPHA" step="0.1" min="0.01" />
+        </div>
+        <div class="field">
+          <label for="PREP_FORCE_REGEN">Force Regeneration</label>
+          <select id="PREP_FORCE_REGEN" data-key="PREP_FORCE_REGEN">
+            <option value="true">Yes</option>
+            <option value="false">No (reuse existing)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Advanced Scoring (Collapsible) ==================== -->
+  <section class="card card-accent-slate card-full-width" id="section-advanced">
+    <div class="card-header collapsible" id="toggle-advanced">
+      <span class="card-icon">⚙️</span>
+      <h2>Advanced Scoring &amp; Thresholds</h2>
+      <span class="collapse-arrow" id="collapse-arrow">▸</span>
+    </div>
+    <div class="card-body collapsed" id="advanced-body">
+      <h3 class="sub-heading">Statistical Utility Weights</h3>
+      <div class="field-row">
+        <div class="field"><label for="SCORE_W_LOSS_DELTA">Loss Delta</label><input type="number" id="SCORE_W_LOSS_DELTA" data-key="SCORE_W_LOSS_DELTA" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="SCORE_W_GRAD_NORM">Grad Norm</label><input type="number" id="SCORE_W_GRAD_NORM" data-key="SCORE_W_GRAD_NORM" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="SCORE_W_RESOURCE">Resource</label><input type="number" id="SCORE_W_RESOURCE" data-key="SCORE_W_RESOURCE" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="WARM_START_PRIOR">Warm-start Prior</label><input type="number" id="WARM_START_PRIOR" data-key="WARM_START_PRIOR" step="0.1" min="0" max="1" /></div>
+      </div>
+
+      <h3 class="sub-heading">UCB &amp; Kalman</h3>
+      <div class="field-row">
+        <div class="field"><label for="UCB_BETA">UCB β</label><input type="number" id="UCB_BETA" data-key="UCB_BETA" step="0.1" min="0" /></div>
+        <div class="field"><label for="KALMAN_R">Kalman R</label><input type="number" id="KALMAN_R" data-key="KALMAN_R" step="0.005" min="0" /></div>
+        <div class="field"><label for="KALMAN_P0">Kalman P₀</label><input type="number" id="KALMAN_P0" data-key="KALMAN_P0" step="0.05" min="0" /></div>
+      </div>
+
+      <h3 class="sub-heading">Confidence</h3>
+      <div class="field-row">
+        <div class="field"><label for="CONF_W_COV">W Coverage</label><input type="number" id="CONF_W_COV" data-key="CONF_W_COV" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="CONF_W_PRED">W Prediction</label><input type="number" id="CONF_W_PRED" data-key="CONF_W_PRED" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="CONF_W_RANK">W Rank</label><input type="number" id="CONF_W_RANK" data-key="CONF_W_RANK" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="UCB_CONF_THRESHOLD">Conf Threshold</label><input type="number" id="UCB_CONF_THRESHOLD" data-key="UCB_CONF_THRESHOLD" step="0.05" min="0" max="1" /></div>
+      </div>
+
+      <h3 class="sub-heading">Hard Veto Thresholds</h3>
+      <div class="field-row">
+        <div class="field"><label for="BAT_MIN">Battery Min</label><input type="number" id="BAT_MIN" data-key="BAT_MIN" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="BW_MIN_MBPS">BW Min (Mbps)</label><input type="number" id="BW_MIN_MBPS" data-key="BW_MIN_MBPS" step="0.5" min="0" /></div>
+        <div class="field"><label for="P_TX_MIN_W">TX Min (W)</label><input type="number" id="P_TX_MIN_W" data-key="P_TX_MIN_W" step="0.01" min="0" /></div>
+        <div class="field"><label for="P_TX_MAX_W">TX Max (W)</label><input type="number" id="P_TX_MAX_W" data-key="P_TX_MAX_W" step="0.1" min="0" /></div>
+      </div>
+
+      <h3 class="sub-heading">Legacy Score Weights</h3>
+      <div class="field-row">
+        <div class="field"><label for="SCORE_W_ENERGY">Energy</label><input type="number" id="SCORE_W_ENERGY" data-key="SCORE_W_ENERGY" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="SCORE_W_LOSS">Loss</label><input type="number" id="SCORE_W_LOSS" data-key="SCORE_W_LOSS" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="SCORE_W_TIME">Time</label><input type="number" id="SCORE_W_TIME" data-key="SCORE_W_TIME" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="SCORE_W_FAIR">Fairness</label><input type="number" id="SCORE_W_FAIR" data-key="SCORE_W_FAIR" step="0.05" min="0" max="1" /></div>
+        <div class="field"><label for="STALENESS_EXP">Staleness</label><input type="number" id="STALENESS_EXP" data-key="STALENESS_EXP" step="0.01" min="0" /></div>
+        <div class="field"><label for="SCORE_ALPHA">Score α</label><input type="number" id="SCORE_ALPHA" data-key="SCORE_ALPHA" step="0.05" min="0" max="1" /></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Sticky deploy bar -->
+<footer class="deploy-bar">
+  <div class="deploy-actions">
+    <button class="btn btn-save" id="btn-save">💾 Save Config</button>
+    <div class="deploy-separator"></div>
+    <button class="btn btn-deploy btn-deploy-prep" id="btn-deploy-prep">📦 Deploy Dataset Prep</button>
+    <button class="btn btn-deploy btn-deploy-server" id="btn-deploy-server">🖧 Deploy Server</button>
+    <button class="btn btn-deploy btn-deploy-clients" id="btn-deploy-clients">👥 Deploy Clients</button>
+    <div class="deploy-separator"></div>
+    <button class="btn btn-deploy-all" id="btn-deploy-all">🚀 Deploy All</button>
+  </div>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

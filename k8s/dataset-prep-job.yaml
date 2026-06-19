@@ -1,0 +1,73 @@
+# =============================================================================
+# Dataset Preparation Job
+# Namespace: mlflow
+#
+# One-shot Job that runs BEFORE any client starts.
+# Uses the fl-dataset-prep image (python:3.11-slim + numpy + boto3) —
+# no heavy frameworks needed.
+#
+# What it does:
+#   1. Downloads full MNIST via stdlib urllib (pure Python, no GPU/ML libs).
+#   2. Slices it into per-client splits via Dirichlet(ALPHA) partitioning.
+#   3. Uploads each split as a pickle to:
+#        s3://mlops-bucket/datasets/splits_a{ALPHA}/client-{tier}-{N}.pkl
+#   If splits for a *different* ALPHA exist they are purged first.
+#   Set FORCE_REGEN=true to purge and regenerate even when splits already exist.
+#
+# Client Jobs wait for this Job to complete via an initContainer.
+#
+# Usage:
+#   kubectl apply -f k8s/dataset-prep-job.yaml -n mlflow
+#   kubectl wait --for=condition=complete job/dataset-prep -n mlflow --timeout=300s
+# =============================================================================
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dataset-prep
+  namespace: mlflow
+  labels:
+    app: dataset-prep
+    component: data
+spec:
+  completions: 1
+  parallelism: 1
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: dataset-prep
+        component: data
+    spec:
+      restartPolicy: Never #OnFailure
+      containers:
+        - name: dataset-prep
+          image: fl-dataset-prep:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ALPHA
+              value: "0.1"
+            # Uncomment to force re-generation even if splits already exist in S3:
+            - name: FORCE_REGEN
+              value: "true"
+            - name: S3_ENDPOINT_URL
+              value: "http://seaweedfs.mlflow.svc.cluster.local:8333"
+            - name: AWS_DEFAULT_REGION
+              value: "us-east-1"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-secrets
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-secrets
+                  key: AWS_SECRET_ACCESS_KEY
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "3Gi"

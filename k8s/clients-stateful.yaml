@@ -1,0 +1,192 @@
+# =============================================================================
+# Single Base ConfigMap
+# =============================================================================
+apiVersion: v1
+kind: List
+items:
+  # =============================================================================
+  # Headless Services (required by StatefulSet for stable DNS)
+  # =============================================================================
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: client-low
+      namespace: mlflow
+    spec: &headless_spec
+      clusterIP: None
+      selector:
+        app: fl-client-low
+      ports:
+        - port: 8001
+          name: model-push
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: client-mid
+      namespace: mlflow
+    spec:
+      <<: *headless_spec
+      selector:
+        app: fl-client-mid
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: client-high
+      namespace: mlflow
+    spec:
+      <<: *headless_spec
+      selector:
+        app: fl-client-high
+
+  # =============================================================================
+  # StatefulSets (low, mid, high)
+  # =============================================================================
+  - apiVersion: apps/v1
+    kind: StatefulSet
+    metadata:
+      name: client-low
+      namespace: mlflow
+    spec:
+      serviceName: "client-low"
+      replicas: 10
+      selector:
+        matchLabels:
+          app: fl-client-low
+      template:
+        metadata:
+          labels:
+            app: fl-client-low
+            tier: low
+          annotations:
+            max-samples: "1000"
+            p-comp-w: "2.0"
+        spec: &pod_spec
+          volumes:
+            - name: metrics-volume
+              emptyDir:
+                medium: Memory
+                sizeLimit: 1Mi
+          containers:
+            - name: tinygrad-client
+              image: fl-client-tinygrad:latest
+              imagePullPolicy: IfNotPresent
+              envFrom:
+                - configMapRef:
+                    name: fl-global-config
+              env:
+                - name: CLIENT_ID
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: CUT_LAYER
+                  value: "1.0"
+                - name: CLIENT_PORT
+                  value: "8001"
+                - name: METRICS_FILE
+                  value: "/var/metrics/device.json"
+                - name: MAX_SAMPLES
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.annotations['max-samples']
+                - name: MIN_CPU_FREE_PCT
+                  value: "0.00"
+                - name: MIN_MEM_FREE_PCT
+                  value: "0.0"
+                - name: MIN_BATTERY_LEVEL
+                  value: "0.10"
+                - name: P_COMP_W
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.annotations['p-comp-w']
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: mlflow-secrets
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: mlflow-secrets
+                      key: AWS_SECRET_ACCESS_KEY
+              ports:
+                - containerPort: 8001
+                  name: model-push
+              resources:
+                requests:
+                  cpu: "150m"
+                  memory: "120Mi"
+                limits:
+                  cpu: "250m"
+                  memory: "512Mi"
+              volumeMounts:
+                - name: metrics-volume
+                  mountPath: /var/metrics
+    
+            - name: metrics-sidecar
+              image: fl-metrics-sidecar:latest
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: METRICS_FILE
+                  value: "/var/metrics/device.json"
+                - name: UPDATE_INTERVAL
+                  value: "10"
+                - name: MODE
+                  value: "simulate"
+                - name: DEVICE_TIER
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['tier']
+              resources:
+                requests:
+                  cpu: "5m"
+                  memory: "12Mi"
+                limits:
+                  cpu: "10m"
+                  memory: "25Mi"
+              volumeMounts:
+                - name: metrics-volume
+                  mountPath: /var/metrics
+
+  - apiVersion: apps/v1
+    kind: StatefulSet
+    metadata:
+      name: client-mid
+      namespace: mlflow
+    spec:
+      serviceName: "client-mid"
+      replicas: 10
+      selector:
+        matchLabels:
+          app: fl-client-mid
+      template:
+        metadata:
+          labels:
+            app: fl-client-mid
+            tier: mid
+          annotations:
+            max-samples: "2000"
+            p-comp-w: "5.0"
+        spec: *pod_spec
+
+  - apiVersion: apps/v1
+    kind: StatefulSet
+    metadata:
+      name: client-high
+      namespace: mlflow
+    spec:
+      serviceName: "client-high"
+      replicas: 10
+      selector:
+        matchLabels:
+          app: fl-client-high
+      template:
+        metadata:
+          labels:
+            app: fl-client-high
+            tier: high
+          annotations:
+            max-samples: "4000"
+            p-comp-w: "10.0"
+        spec: *pod_spec

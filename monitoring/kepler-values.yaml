@@ -1,0 +1,9 @@
+enableProcessLevelMetrics: true
+enableContainerLevelMetrics: true
+
+exporter:
+  enableContainerEnergy: true
+  enableProcessEnergy: true
+
+rbac:
+  create: true
