@@ -4,29 +4,7 @@ A web-based configuration UI for the Federated & Split Learning Kubernetes pipel
 
 ## Screenshot
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  ⚡ FL Experiment Dashboard                         [Pods] [↻]  │
-├─────────────────────────────────────────────────────────────────┤
-│  Cluster Pods: ● server  ● client-low-0  ● client-mid-0  ...   │
-├──────────────────────┬──────────────────────────────────────────┤
-│  🧪 Experiment Setup │  🎯 Client Selection                     │
-│  Dataset: [FASHION▾] │  Training: [select_adaptive_m ▾]         │
-│  Alpha:   [0.1     ] │  Eval:     [select_fastest    ▾]         │
-│  CUT_LAYER: [1.0 ▾] │  K: [0.79]  K_min: [0.50]  M: [0.79]   │
-├──────────────────────┼──────────────────────────────────────────┤
-│  🧮 Aggregation      │  🏋️ Training Hyperparameters              │
-│  Strategy: [FedAdam▾]│  Epochs: [5]  Batch: [16]  LR: [0.01]  │
-│  FedProx:  [Off   ▾] │                                          │
-├──────────────────────┴──────────────────────────────────────────┤
-│  🖥️ Client Tiers                                                │
-│  ┌─ Low ──┐  ┌─ Mid ──┐  ┌─ High ─┐                            │
-│  │ Rep:10 │  │ Rep:10 │  │ Rep:10 │                             │
-│  └────────┘  └────────┘  └────────┘                             │
-├─────────────────────────────────────────────────────────────────┤
-│  [💾 Save] │ [📦 Dataset Prep] [🖧 Server] [👥 Clients] │ [🚀 All]│
-└─────────────────────────────────────────────────────────────────┘
-```
+![FL Experiment Dashboard Screenshot](./Dashboard.png)
 
 ## Prerequisites
 
